@@ -1,0 +1,960 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Global Oil Reserves by Country</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    :root {
+      --bg: #050816;
+      --card: #020617;
+      --accent: #f59e0b;
+      --accent-soft: rgba(245, 158, 11, 0.15);
+      --text-main: #f9fafb;
+      --text-subtle: #9ca3af;
+      --border-soft: #1f2937;
+      --chip-bg: #111827;
+      --chip-border: #374151;
+      --chip-text: #e5e7eb;
+      --danger: #ef4444;
+      --success: #22c55e;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+        sans-serif;
+      background: radial-gradient(circle at top, #111827 0, #020617 45%, #000 100%);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      perspective: 1600px;
+    }
+
+    .page {
+      width: 100%;
+      max-width: 1080px;
+      margin: 24px;
+    }
+
+    .shell {
+      background: radial-gradient(circle at top left, #020617 0, #020617 40%, #020617 100%);
+      border-radius: 24px;
+      padding: 1px;
+      position: relative;
+      box-shadow:
+        0 18px 45px rgba(15, 23, 42, 0.9),
+        0 0 0 1px rgba(148, 163, 184, 0.12);
+      overflow: hidden;
+      transform-style: preserve-3d;
+      transform: translateY(18px) scale(0.98);
+      opacity: 0;
+      animation: card-in 800ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      transition: transform 260ms ease-out, box-shadow 260ms ease-out;
+    }
+
+    .shell::before {
+      content: "";
+      position: absolute;
+      inset: -40%;
+      background:
+        radial-gradient(circle at 0 0, rgba(59, 130, 246, 0.25), transparent 60%),
+        radial-gradient(circle at 100% 0, rgba(245, 158, 11, 0.24), transparent 60%),
+        radial-gradient(circle at 50% 120%, rgba(34, 197, 94, 0.2), transparent 55%);
+      opacity: 0.85;
+      mix-blend-mode: screen;
+      pointer-events: none;
+      animation: glow-shift 14s ease-in-out infinite alternate;
+    }
+
+    .shell:hover {
+      transform: translateY(10px) scale(1.01) rotateX(2deg);
+      box-shadow:
+        0 26px 60px rgba(15, 23, 42, 0.96),
+        0 0 0 1px rgba(148, 163, 184, 0.2);
+    }
+
+    .card {
+      position: relative;
+      background: radial-gradient(circle at top left, #020617 0, #020617 55%, #020617 100%);
+      border-radius: 24px;
+      padding: 20px 22px 20px;
+      display: grid;
+      grid-template-columns: minmax(0, 2.2fr) minmax(0, 3fr);
+      gap: 18px;
+    }
+
+    @media (max-width: 880px) {
+      .card {
+        grid-template-columns: minmax(0, 1fr);
+        padding: 18px 16px 18px;
+      }
+    }
+
+    .left {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      min-width: 0;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 8px 4px 4px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid rgba(148, 163, 184, 0.4);
+      width: fit-content;
+      backdrop-filter: blur(10px);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--text-subtle);
+      animation: slide-in-left 520ms 120ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .eyebrow-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: radial-gradient(circle, #22c55e 0, #16a34a 60%, #065f46 100%);
+      box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.25);
+      animation: pulse 1500ms ease-out infinite;
+    }
+
+    .title {
+      font-size: clamp(20px, 2.4vw, 24px);
+      font-weight: 650;
+      letter-spacing: 0.01em;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 6px;
+      animation: slide-in-left 560ms 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .title span.highlight {
+      background: linear-gradient(120deg, #f97316, #facc15, #f97316);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      background-size: 220% 220%;
+      animation: shimmer 5000ms linear infinite;
+    }
+
+    .subtitle {
+      font-size: 13px;
+      color: var(--text-subtle);
+      max-width: 32rem;
+      line-height: 1.45;
+      animation: fade-up 520ms 260ms ease-out both;
+    }
+
+    .headline-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      animation: fade-up 520ms 320ms ease-out both;
+    }
+
+    .headline-stat {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+    }
+
+    .headline-stat-value {
+      font-size: 24px;
+      font-weight: 700;
+      background: linear-gradient(120deg, #f97316, #facc15);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .headline-stat-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: var(--text-subtle);
+    }
+
+    .headline-chip {
+      padding: 4px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.4);
+      font-size: 11px;
+      color: var(--chip-text);
+      background: rgba(15, 23, 42, 0.9);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      position: relative;
+      overflow: hidden;
+      isolation: isolate;
+    }
+
+    .headline-chip::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 0 0, rgba(249, 115, 22, 0.18), transparent 55%);
+      opacity: 0;
+      transition: opacity 180ms ease-out;
+      z-index: -1;
+    }
+
+    .headline-chip:hover::before {
+      opacity: 1;
+    }
+
+    .headline-chip b {
+      color: #e5e7eb;
+      font-weight: 600;
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+      animation: fade-up 520ms 380ms ease-out both;
+    }
+
+    .toggle-group {
+      display: inline-flex;
+      padding: 3px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.7);
+    }
+
+    .toggle-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-subtle);
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: all 0.14s ease-out;
+    }
+
+    .toggle-btn span.dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.6);
+      transition: background-color 0.14s ease-out, transform 0.14s ease-out;
+    }
+
+    .toggle-btn:hover:not(.active) {
+      background: rgba(15, 23, 42, 0.9);
+      color: #e5e7eb;
+    }
+
+    .toggle-btn.active {
+      background: radial-gradient(circle at top left, #f97316, #facc15);
+      color: #020617;
+      box-shadow:
+        0 0 0 1px rgba(15, 23, 42, 0.4),
+        0 8px 18px rgba(15, 23, 42, 0.8);
+    }
+
+    .toggle-btn.active span.dot {
+      background: #020617;
+      transform: scale(1.1);
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 11px;
+      color: var(--text-subtle);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .legend-swatch {
+      width: 16px;
+      height: 6px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #f97316, #facc15);
+    }
+
+    .legend-swatch-secondary {
+      width: 16px;
+      height: 6px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #0ea5e9, #22c55e);
+    }
+
+    .legend-label-strong {
+      color: #e5e7eb;
+    }
+
+    .right {
+      background: radial-gradient(circle at top, rgba(15, 23, 42, 0.9), rgba(15, 23, 42, 0.98));
+      border-radius: 18px;
+      border: 1px solid rgba(148, 163, 184, 0.4);
+      padding: 12px 12px 14px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .right::before {
+      content: "";
+      position: absolute;
+      inset: -30%;
+      background:
+        radial-gradient(circle at 0 0, rgba(249, 115, 22, 0.25), transparent 65%),
+        radial-gradient(circle at 100% 0, rgba(59, 130, 246, 0.2), transparent 60%);
+      opacity: 0.9;
+      mix-blend-mode: screen;
+      pointer-events: none;
+    }
+
+    .right-inner {
+      position: relative;
+      z-index: 1;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .chart-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 2px;
+    }
+
+    .chart-title {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.18em;
+      color: #e5e7eb;
+      opacity: 0.9;
+    }
+
+    .chart-meta {
+      font-size: 10px;
+      color: var(--text-subtle);
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .chart-meta-pill {
+      padding: 2px 7px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.5);
+      background: rgba(15, 23, 42, 0.75);
+    }
+
+    .chart-wrapper {
+      position: relative;
+      width: 100%;
+      height: 260px;
+      isolation: isolate;
+    }
+
+    @media (max-width: 880px) {
+      .chart-wrapper {
+        height: 260px;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .chart-wrapper {
+        height: 280px;
+      }
+    }
+
+    .chart-glow {
+      position: absolute;
+      inset: 6% 10%;
+      border-radius: 18px;
+      background:
+        linear-gradient(90deg, rgba(249, 115, 22, 0.06), transparent, rgba(56, 189, 248, 0.06));
+      opacity: 0.7;
+      pointer-events: none;
+      mix-blend-mode: screen;
+      animation: pan 12s linear infinite alternate;
+    }
+
+    .country-detail {
+      margin-top: 6px;
+      padding: 8px 9px;
+      border-radius: 12px;
+      background: radial-gradient(circle at 0 0, rgba(15, 23, 42, 0.9), rgba(15, 23, 42, 0.98));
+      border: 1px solid rgba(148, 163, 184, 0.45);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 11px;
+      color: var(--text-subtle);
+    }
+
+    .country-detail-header {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .country-name {
+      font-size: 12px;
+      font-weight: 600;
+      color: #e5e7eb;
+    }
+
+    .country-group-pill {
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.55);
+      background: rgba(15, 23, 42, 0.9);
+      font-size: 10px;
+    }
+
+    .country-detail-metrics {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 2px;
+    }
+
+    .metric {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .metric-label {
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      font-size: 9px;
+      color: var(--text-subtle);
+    }
+
+    .metric-value {
+      font-size: 12px;
+      font-weight: 600;
+      color: #e5e7eb;
+    }
+
+    .footer-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+      font-size: 10px;
+      color: var(--text-subtle);
+    }
+
+    .source-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 7px;
+      border-radius: 999px;
+      border: 1px dashed rgba(148, 163, 184, 0.6);
+      background: rgba(15, 23, 42, 0.9);
+    }
+
+    .source-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.9);
+    }
+
+    .badge {
+      font-size: 10px;
+      color: var(--text-subtle);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .badge-pill {
+      padding: 2px 6px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.5);
+      background: rgba(15, 23, 42, 0.8);
+    }
+
+    .badge-pill b {
+      color: #e5e7eb;
+      font-weight: 600;
+    }
+
+    .hint {
+      font-size: 11px;
+      color: var(--text-subtle);
+      margin-top: 6px;
+    }
+
+    .hint b {
+      color: #e5e7eb;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.5);
+      padding-bottom: 1px;
+    }
+
+    @keyframes card-in {
+      0% {
+        opacity: 0;
+        transform: translateY(26px) scale(0.96);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    @keyframes glow-shift {
+      0% {
+        transform: translate3d(-2%, -2%, 0) scale(1);
+      }
+      100% {
+        transform: translate3d(2%, 2%, 0) scale(1.04);
+      }
+    }
+
+    @keyframes pulse {
+      0% {
+        transform: scale(1);
+        box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.3);
+      }
+      70% {
+        transform: scale(1.15);
+        box-shadow: 0 0 0 7px rgba(34, 197, 94, 0);
+      }
+      100% {
+        transform: scale(1);
+        box-shadow: 0 0 0 0 rgba(34, 197, 94, 0);
+      }
+    }
+
+    @keyframes shimmer {
+      0% {
+        background-position: 0% 50%;
+      }
+      100% {
+        background-position: 200% 50%;
+      }
+    }
+
+    @keyframes fade-up {
+      0% {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes slide-in-left {
+      0% {
+        opacity: 0;
+        transform: translateX(-12px);
+      }
+      100% {
+        opacity: 1;
+        transform: translateX(0);
+      }
+    }
+
+    @keyframes pan {
+      0% {
+        transform: translateX(-10%);
+      }
+      100% {
+        transform: translateX(10%);
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <div class="shell">
+      <div class="card">
+        <div class="left">
+          <div class="eyebrow">
+            <span class="eyebrow-dot"></span>
+            GLOBAL ENERGY SNAPSHOT
+          </div>
+
+          <div class="title">
+            All of the world’s
+            <span class="highlight">oil reserves</span>
+            on one panel
+          </div>
+
+          <p class="subtitle">
+            A compact view of the countries that collectively hold the vast majority of proven oil reserves.
+            Toggle the metric to see how the picture changes.
+          </p>
+
+          <div class="headline-row">
+            <div class="headline-stat">
+              <div class="headline-stat-value">~1.7T</div>
+              <div class="headline-stat-label">Barrels in proven reserves</div>
+            </div>
+            <div class="headline-chip">
+              Top 10 capture
+              <b>&gt;80%</b>
+              of global reserves
+            </div>
+          </div>
+
+          <div class="toggle-row">
+            <div class="toggle-group" aria-label="Toggle metric">
+              <button class="toggle-btn active" data-mode="absolute">
+                <span class="dot"></span>
+                Billion barrels
+              </button>
+              <button class="toggle-btn" data-mode="share">
+                <span class="dot"></span>
+                % of global
+              </button>
+            </div>
+
+            <div class="legend">
+              <span class="legend-item">
+                <span class="legend-swatch"></span>
+                <span><span class="legend-label-strong">Top holders</span> of reserves</span>
+              </span>
+              <span class="legend-item">
+                <span class="legend-swatch-secondary"></span>
+                <span>All values are directional, not exact</span>
+              </span>
+            </div>
+          </div>
+
+          <div class="hint">
+            <b>Tip:</b> hover over each bar to see the country’s reserves and share of the global total.
+          </div>
+        </div>
+
+        <div class="right">
+          <div class="right-inner">
+            <div class="chart-header">
+              <div class="chart-title">Proven Oil Reserves by Country (Top 10)</div>
+              <div class="chart-meta">
+                <span class="chart-meta-pill">Static snapshot &bull; Directional</span>
+                <span>Based on publicly available estimates</span>
+              </div>
+            </div>
+
+            <div class="chart-wrapper">
+              <div class="chart-glow"></div>
+              <canvas id="oilChart"></canvas>
+            </div>
+
+            <div class="country-detail" id="countryDetail">
+              <div class="country-detail-header">
+                <span class="country-name">Hover a bar to spotlight a country</span>
+                <span class="country-group-pill">Top 10 holders</span>
+              </div>
+              <div class="country-detail-metrics">
+                <span class="metric">
+                  <span class="metric-label">Reserves</span>
+                  <span class="metric-value" data-metric="reserves">—</span>
+                </span>
+                <span class="metric">
+                  <span class="metric-label">Share of global</span>
+                  <span class="metric-value" data-metric="share">—</span>
+                </span>
+                <span class="metric">
+                  <span class="metric-label">Rank</span>
+                  <span class="metric-value" data-metric="rank">—</span>
+                </span>
+              </div>
+            </div>
+
+            <div class="footer-row">
+              <div class="source-tag">
+                <span class="source-dot"></span>
+                Inspired by: Visual Capitalist – “All of the World’s Oil Reserves by Country”
+              </div>
+              <div class="badge">
+                <span class="badge-pill">
+                  LinkedIn-ready • <b>1:1 card</b>
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script>
+    // Approximate, directional data for top holders
+    const reserveData = [
+      { country: "Venezuela", reserves: 304, share: 18, group: "OPEC" },
+      { country: "Saudi Arabia", reserves: 298, share: 17, group: "OPEC" },
+      { country: "Canada", reserves: 170, share: 10, group: "Non-OPEC" },
+      { country: "Iran", reserves: 157, share: 9, group: "OPEC" },
+      { country: "Iraq", reserves: 145, share: 8, group: "OPEC" },
+      { country: "Russia", reserves: 108, share: 6, group: "Non-OPEC" },
+      { country: "Kuwait", reserves: 101, share: 6, group: "OPEC" },
+      { country: "UAE", reserves: 98, share: 6, group: "OPEC" },
+      { country: "USA", reserves: 69, share: 4, group: "Non-OPEC" },
+      { country: "Libya", reserves: 48, share: 3, group: "OPEC" }
+    ];
+
+    const ctx = document.getElementById("oilChart").getContext("2d");
+
+    const labels = reserveData.map(d => d.country);
+
+    const colors = {
+      gradientStart: "#f97316",
+      gradientEnd: "#facc15"
+    };
+
+    // Create a horizontal gradient that adapts to canvas size
+    function createGradient(ctx, chartArea) {
+      const gradient = ctx.createLinearGradient(chartArea.left, 0, chartArea.right, 0);
+      gradient.addColorStop(0, colors.gradientStart);
+      gradient.addColorStop(1, colors.gradientEnd);
+      return gradient;
+    }
+
+    let currentMode = "absolute";
+    let gradient; // will be set on first render
+
+    const config = {
+      type: "bar",
+      data: {
+        labels,
+        datasets: [
+          {
+            label: "Proven reserves",
+            data: reserveData.map(d => d.reserves),
+            backgroundColor: ctx => {
+              const chart = ctx.chart;
+              const { chartArea } = chart;
+
+              if (!chartArea) {
+                // Chart not yet laid out
+                return colors.gradientStart;
+              }
+              gradient = createGradient(ctx.chart.ctx, chartArea);
+              return gradient;
+            },
+            borderRadius: 12,
+            borderSkipped: false,
+            barThickness: 16,
+            maxBarThickness: 20
+          }
+        ]
+      },
+      options: {
+        indexAxis: "y",
+        responsive: true,
+        maintainAspectRatio: false,
+        layout: {
+          padding: { top: 6, right: 8, bottom: 6, left: 2 }
+        },
+        scales: {
+          x: {
+            grid: {
+              color: "rgba(148,163,184,0.15)",
+              borderColor: "rgba(148,163,184,0.45)"
+            },
+            ticks: {
+              color: "#e5e7eb",
+              font: { size: 10 }
+            }
+          },
+          y: {
+            grid: {
+              display: false,
+              borderColor: "rgba(148,163,184,0.45)"
+            },
+            ticks: {
+              color: "#e5e7eb",
+              font: { size: 11 }
+            }
+          }
+        },
+        plugins: {
+          legend: {
+            display: false
+          },
+          tooltip: {
+            backgroundColor: "rgba(15,23,42,0.96)",
+            borderColor: "rgba(148,163,184,0.6)",
+            borderWidth: 1,
+            padding: 10,
+            bodySpacing: 6,
+            titleFont: { size: 12, weight: "600" },
+            bodyFont: { size: 11 },
+            callbacks: {
+              label: (ctx) => {
+                const d = reserveData[ctx.dataIndex];
+                const barrels = d.reserves;
+                const share = d.share;
+                if (currentMode === "absolute") {
+                  return [
+                    `Reserves: ${barrels}B barrels`,
+                    `Share of global: ~${share}%`
+                  ];
+                } else {
+                  return [
+                    `Share of global: ~${share}%`,
+                    `Reserves: ${barrels}B barrels`
+                  ];
+                }
+              }
+            }
+          }
+        },
+        animation: {
+          duration: 700,
+          easing: "easeOutCubic"
+        },
+        animations: {
+          x: {
+            from: 0
+          },
+          y: {
+            duration: 500,
+            easing: "easeOutCubic"
+          }
+        }
+      }
+    };
+
+    const oilChart = new Chart(ctx, config);
+
+    // Country detail panel
+    const detailEl = document.getElementById("countryDetail");
+    const nameEl = detailEl.querySelector(".country-name");
+    const groupEl = detailEl.querySelector(".country-group-pill");
+    const reservesEl = detailEl.querySelector('[data-metric="reserves"]');
+    const shareEl = detailEl.querySelector('[data-metric="share"]');
+    const rankEl = detailEl.querySelector('[data-metric="rank"]');
+
+    function setDetailFromIndex(index) {
+      const d = reserveData[index];
+      const rank = index + 1;
+      nameEl.textContent = d.country;
+      groupEl.textContent = d.group ? `${d.group} · Rank #${rank}` : `Rank #${rank}`;
+      reservesEl.textContent = `${d.reserves}B barrels`;
+      shareEl.textContent = `~${d.share}% of global`;
+      rankEl.textContent = `#${rank}`;
+    }
+
+    function resetDetail() {
+      nameEl.textContent = "Hover a bar to spotlight a country";
+      groupEl.textContent = "Top 10 holders";
+      reservesEl.textContent = "—";
+      shareEl.textContent = "—";
+      rankEl.textContent = "—";
+    }
+
+    function setMode(mode) {
+      if (mode === currentMode) return;
+      currentMode = mode;
+
+      const dataset = oilChart.data.datasets[0];
+
+      if (mode === "absolute") {
+        dataset.data = reserveData.map(d => d.reserves);
+      } else {
+        dataset.data = reserveData.map(d => d.share);
+      }
+
+      oilChart.options.scales.x.title = {
+        display: true,
+        text: mode === "absolute" ? "Billion barrels (approximate)" : "% of global proven reserves (approx.)",
+        color: "#9ca3af",
+        font: { size: 10 }
+      };
+
+      oilChart.update();
+    }
+
+    // Toggle buttons
+    const toggleButtons = document.querySelectorAll(".toggle-btn");
+    toggleButtons.forEach(btn => {
+      btn.addEventListener("click", () => {
+        toggleButtons.forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        const mode = btn.getAttribute("data-mode");
+        setMode(mode);
+      });
+    });
+
+    // Hover interaction for detail panel and cursor
+    oilChart.options.onHover = (event, elements) => {
+      const canvas = event.native && event.native.target;
+
+      if (!canvas) return;
+
+      if (elements.length > 0) {
+        canvas.style.cursor = "pointer";
+        const idx = elements[0].index;
+        setDetailFromIndex(idx);
+      } else {
+        canvas.style.cursor = "default";
+        resetDetail();
+      }
+    };
+
+    oilChart.canvas.addEventListener("mouseleave", () => {
+      resetDetail();
+    });
+
+    // Initialize axis title
+    oilChart.options.scales.x.title = {
+      display: true,
+      text: "Billion barrels (approximate)",
+      color: "#9ca3af",
+      font: { size: 10 }
+    };
+    oilChart.update();
+  </script>
+</body>
+</html>
